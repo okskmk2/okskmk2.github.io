@@ -285,6 +285,8 @@ const defaultResolution = "uhd4k";
 <style>
   .converter {
     display: grid;
+    /* minmax(0, …) lets the column shrink below the file input's natural width on narrow phones. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 2rem;
     padding: 1rem 0 3rem;
   }
@@ -348,6 +350,8 @@ const defaultResolution = "uhd4k";
     padding: 0.6rem;
     border-radius: 12px;
     background: #fafafa;
+    box-sizing: border-box;
+    min-width: 0;
     max-width: 100%;
   }
 

@@ -61,7 +61,7 @@ const isHome = path === "";
     <header>
       <div class="header-inner">
         <a class="brand" href={localePath(lang)}>
-          <img src={logo.src} alt="" class="logo" width="30" height="30" />
+          <img src={logo.src} alt="" class="logo" width={logo.width} height={logo.height} />
           <span class="brand-text">{t("site.brand")}</span>
         </a>
         <nav class="menu">
