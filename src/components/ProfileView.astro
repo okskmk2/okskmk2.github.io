@@ -1,0 +1,96 @@
+---
+import { basicInfo, education, experience, localize, type Entry } from "../data/profile";
+import { useTranslations, type Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+
+const sections: { icon: string; title: string; entries: Entry[] }[] = [
+  { icon: "fa-suitcase", title: t("profile.experience"), entries: experience },
+  { icon: "fa-certificate", title: t("profile.education"), entries: education },
+];
+---
+
+<div>
+  <section>
+    <h2><i class="fa fa-address-card fa-fw mr5" aria-hidden="true"></i> {t("profile.basic")}</h2>
+    <article>
+      {
+        basicInfo.map((item) => (
+          <p>
+            <i class={`fa ${item.icon} fa-fw mr5`} aria-hidden="true" /> {localize(item.text, lang)}
+          </p>
+        ))
+      }
+    </article>
+  </section>
+
+  {
+    sections.map((section) => (
+      <section>
+        <h2>
+          <i class={`fa ${section.icon} fa-fw mr5`} aria-hidden="true" /> {section.title}
+        </h2>
+        {section.entries.map((entry) => (
+          <article>
+            <h3>{localize(entry.title, lang)}</h3>
+            <h4>
+              <i class="fa fa-calendar fa-fw mr5" aria-hidden="true" />
+              {entry.period}
+            </h4>
+            {entry.description.map((paragraph) => (
+              <p set:html={localize(paragraph, lang)} />
+            ))}
+            {entry.stack && (
+              <p>
+                {t("profile.stack")} : {localize(entry.stack, lang)}
+              </p>
+            )}
+            {entry.role && (
+              <p>
+                {t("profile.role")} : {localize(entry.role, lang)}
+              </p>
+            )}
+          </article>
+        ))}
+      </section>
+    ))
+  }
+</div>
+
+<style>
+  h2 {
+    color: #222;
+    margin: 0;
+  }
+
+  h3 {
+    margin: 1rem 0;
+  }
+
+  h4 {
+    margin: 0 0 1rem;
+    font-weight: normal;
+    color: #555;
+  }
+
+  p {
+    line-height: 1.5;
+  }
+
+  section {
+    padding: 1rem;
+    border-radius: 5px;
+    background-color: #fefeff;
+    border: 1px solid #e2e2e2;
+    margin-top: 1rem;
+  }
+
+  article:not(:last-child) {
+    border-bottom: 1px solid #ddd;
+  }
+</style>

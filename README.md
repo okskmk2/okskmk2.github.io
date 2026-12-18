@@ -1,29 +1,30 @@
 # okskmk2.github.io
 
-This template should help get you started developing with Vue 3 in Vite.
+Personal profile site and a set of browser tools, built with [Astro](https://astro.build) as a static site and served by GitHub Pages from the `docs/` folder on `master`.
 
-## Recommended IDE Setup
+## Pages
 
-[VSCode](https://code.visualstudio.com/) + [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur) + [TypeScript Vue Plugin (Volar)](https://marketplace.visualstudio.com/items?itemName=Vue.vscode-typescript-vue-plugin).
+| Path | Korean (default) | English |
+| --- | --- | --- |
+| Profile | `/` | `/en/` |
+| Useful tools | `/tools/` | `/en/tools/` |
+| Image converter | `/tools/image-converter/` | `/en/tools/image-converter/` |
 
-## Customize configuration
+Old hash links (`/#/Profile`, `/#/ImageConvert`) are redirected to the new pages.
 
-See [Vite Configuration Reference](https://vitejs.dev/config/).
+## Editing content
 
-## Project Setup
+- Profile entries (both languages): `src/data/profile.ts`
+- UI strings for both languages: `src/i18n/ui.ts`
+- Adding a tool: create a component in `src/components/`, add a page under `src/pages/tools/` and `src/pages/en/tools/`, and list it in `src/components/ToolsIndex.astro`.
 
-```sh
-npm install
-```
-
-### Compile and Hot-Reload for Development
-
-```sh
-npm run dev
-```
-
-### Compile and Minify for Production
+## Commands
 
 ```sh
-npm run build
+pnpm install
+pnpm dev       # local dev server
+pnpm build     # type check, then build into docs/
+pnpm preview   # serve the built docs/ folder
 ```
+
+Commit the rebuilt `docs/` folder for the change to go live. `public/.nojekyll` keeps GitHub Pages from skipping the `_astro/` asset folder.

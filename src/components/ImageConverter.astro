@@ -1,0 +1,499 @@
+---
+import { converterMessages, localePath, useTranslations, type Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+
+const resolutionOptions = [
+  { key: "sd", label: "SD", dimension: 720 },
+  { key: "hd", label: "HD", dimension: 1280 },
+  { key: "fhd", label: "FHD", dimension: 1920 },
+  { key: "qhd", label: "QHD", dimension: 2560 },
+  { key: "uhd4k", label: "UHD 4K", dimension: 3840 },
+];
+const defaultResolution = "uhd4k";
+---
+
+<div class="converter" data-converter data-messages={JSON.stringify(converterMessages(lang))}>
+  <nav class="breadcrumb">
+    <a href={localePath(lang, "tools/")}>{t("tools.title")}</a>
+    <i class="fa fa-angle-right" aria-hidden="true"></i>
+    <span>{t("converter.title")}</span>
+  </nav>
+
+  <section class="converter-panel">
+    <h1>{t("converter.title")}</h1>
+    <p class="subtitle">{t("converter.subtitle")}</p>
+
+    <div class="input-row">
+      <label class="file-label" for="imageInput">{t("converter.chooseImage")}</label>
+      <input id="imageInput" type="file" accept="image/*" data-file-input />
+    </div>
+
+    <div class="file-meta" data-file-meta hidden>
+      <div>
+        <strong>{t("converter.original")}</strong>
+        <span data-file-name></span>
+      </div>
+      <div>
+        <strong>{t("converter.size")}</strong>
+        <span data-file-size></span>
+      </div>
+    </div>
+
+    <div class="settings-grid">
+      <div class="field">
+        <label for="resolutionSelect">{t("converter.dimension")}</label>
+        <select id="resolutionSelect" data-resolution>
+          {
+            resolutionOptions.map((option) => (
+              <option
+                value={option.dimension}
+                data-label={option.label}
+                selected={option.key === defaultResolution}
+              >
+                {option.label} ({option.dimension} px)
+              </option>
+            ))
+          }
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="targetSizeMb">{t("converter.targetSize")}</label>
+        <input id="targetSizeMb" type="number" min="0.1" step="0.1" value="10" data-target-size />
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="primary" data-convert disabled>{t("converter.start")}</button>
+      <button type="button" class="ghost" data-reset>{t("converter.reset")}</button>
+    </div>
+
+    <p class="status" data-status role="status" hidden></p>
+    <p class="error" data-error role="alert" hidden></p>
+  </section>
+
+  <section class="preview-panel">
+    <div class="preview-card">
+      <h2>{t("converter.originalPreview")}</h2>
+      <div class="preview-box">
+        <img data-original-img alt={t("converter.originalAlt")} hidden />
+        <p data-original-empty>{t("converter.previewEmpty")}</p>
+      </div>
+    </div>
+
+    <div class="preview-card">
+      <h2>{t("converter.output")}</h2>
+      <div class="preview-box">
+        <img data-output-img alt={t("converter.outputAlt")} hidden />
+        <p data-output-empty>{t("converter.outputEmpty")}</p>
+      </div>
+      <div class="output-meta" data-output-meta hidden>
+        <div>
+          <strong>{t("converter.outputSize")}</strong>
+          <span data-output-size></span>
+        </div>
+        <div>
+          <strong>{t("converter.reduction")}</strong>
+          <span data-reduction></span>
+        </div>
+        <a class="download" data-download>{t("converter.download")}</a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  import { formatBytes, ImageProcessError, processImageToFile } from "../lib/image";
+
+  function format(template: string, values: Record<string, string | number>): string {
+    return template.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match));
+  }
+
+  function readFileAsDataUrl(file: File, errorMessage: string): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = () => reject(new Error(errorMessage));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function setupConverter(root: HTMLElement) {
+    const m: Record<string, string> = JSON.parse(root.dataset.messages ?? "{}");
+    const q = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
+
+    const fileInput = q<HTMLInputElement>("[data-file-input]");
+    const fileMeta = q("[data-file-meta]");
+    const fileName = q("[data-file-name]");
+    const fileSize = q("[data-file-size]");
+    const resolutionSelect = q<HTMLSelectElement>("[data-resolution]");
+    const targetSizeInput = q<HTMLInputElement>("[data-target-size]");
+    const convertButton = q<HTMLButtonElement>("[data-convert]");
+    const resetButton = q<HTMLButtonElement>("[data-reset]");
+    const statusEl = q("[data-status]");
+    const errorEl = q("[data-error]");
+    const originalImg = q<HTMLImageElement>("[data-original-img]");
+    const originalEmpty = q("[data-original-empty]");
+    const outputImg = q<HTMLImageElement>("[data-output-img]");
+    const outputEmpty = q("[data-output-empty]");
+    const outputMeta = q("[data-output-meta]");
+    const outputSize = q("[data-output-size]");
+    const reduction = q("[data-reduction]");
+    const download = q<HTMLAnchorElement>("[data-download]");
+
+    let selectedFile: File | null = null;
+    let originalDataUrl = "";
+    let outputUrl = "";
+    let isProcessing = false;
+
+    const setMessage = (el: HTMLElement, text: string) => {
+      el.textContent = text;
+      el.hidden = !text;
+    };
+    const setStatus = (text: string) => setMessage(statusEl, text);
+    const setError = (text: string) => setMessage(errorEl, text);
+
+    const setProcessing = (value: boolean) => {
+      isProcessing = value;
+      convertButton.disabled = !selectedFile || value;
+      convertButton.textContent = value ? m["converter.converting"] : m["converter.start"];
+      resetButton.disabled = value;
+      resolutionSelect.disabled = value;
+      targetSizeInput.disabled = value;
+    };
+
+    const showOriginal = (url: string) => {
+      originalImg.src = url;
+      originalImg.hidden = !url;
+      originalEmpty.hidden = !!url;
+    };
+
+    // Clears the converted output and messages (the selected file stays, as before).
+    const reset = () => {
+      if (outputUrl) URL.revokeObjectURL(outputUrl);
+      outputUrl = "";
+      outputImg.removeAttribute("src");
+      outputImg.hidden = true;
+      outputEmpty.hidden = false;
+      outputMeta.hidden = true;
+      download.removeAttribute("href");
+      setStatus("");
+      setError("");
+    };
+
+    const targetSizeMb = () => Number(targetSizeInput.value);
+
+    const errorMessage = (err: unknown): string => {
+      if (err instanceof ImageProcessError) {
+        return format(m[`converter.error.${err.code}`], { mb: targetSizeMb() });
+      }
+      if (err instanceof Error && err.message) return err.message;
+      return m["converter.error.generic"];
+    };
+
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files?.[0] ?? null;
+      reset();
+      selectedFile = file;
+      originalDataUrl = "";
+      showOriginal("");
+      fileMeta.hidden = !file;
+      setProcessing(false);
+      if (!file) return;
+
+      fileName.textContent = file.name;
+      fileSize.textContent = formatBytes(file.size);
+
+      try {
+        originalDataUrl = await readFileAsDataUrl(file, m["converter.error.read"]);
+        showOriginal(originalDataUrl);
+      } catch (err) {
+        setError(errorMessage(err));
+      }
+    });
+
+    convertButton.addEventListener("click", async () => {
+      if (!selectedFile || isProcessing) return;
+
+      const sizeMb = targetSizeMb();
+      if (!Number.isFinite(sizeMb) || sizeMb <= 0) {
+        setStatus("");
+        setError(m["converter.error.targetSize"]);
+        return;
+      }
+
+      const option = resolutionSelect.selectedOptions[0];
+      const dimension = Number(option.value);
+
+      setProcessing(true);
+      setError("");
+      setStatus(
+        format(m["converter.status.converting"], { label: option.dataset.label ?? "", dimension, mb: sizeMb }),
+      );
+
+      try {
+        if (!originalDataUrl) {
+          originalDataUrl = await readFileAsDataUrl(selectedFile, m["converter.error.read"]);
+          showOriginal(originalDataUrl);
+        }
+
+        const result = await processImageToFile(
+          originalDataUrl,
+          selectedFile.type,
+          selectedFile.name,
+          selectedFile.size,
+          dimension,
+          Math.round(sizeMb * 1024 * 1024),
+        );
+
+        if (outputUrl) URL.revokeObjectURL(outputUrl);
+        outputUrl = URL.createObjectURL(result);
+
+        outputImg.src = outputUrl;
+        outputImg.hidden = false;
+        outputEmpty.hidden = true;
+        outputSize.textContent = formatBytes(result.size);
+        const ratio = (1 - result.size / selectedFile.size) * 100;
+        reduction.textContent = selectedFile.size ? `${Math.max(0, ratio).toFixed(1)}%` : "-";
+        download.href = outputUrl;
+        download.download = result.name;
+        outputMeta.hidden = false;
+        setStatus(m["converter.status.done"]);
+      } catch (err) {
+        setStatus("");
+        setError(errorMessage(err));
+      } finally {
+        setProcessing(false);
+      }
+    });
+
+    resetButton.addEventListener("click", reset);
+    window.addEventListener("pagehide", () => {
+      if (outputUrl) URL.revokeObjectURL(outputUrl);
+    });
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-converter]").forEach(setupConverter);
+</script>
+
+<style>
+  .converter {
+    display: grid;
+    gap: 2rem;
+    padding: 1rem 0 3rem;
+  }
+
+  .breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    color: #777;
+    margin-bottom: -1rem;
+  }
+
+  .breadcrumb a {
+    color: inherit;
+  }
+
+  h1 {
+    font-size: 20px;
+    margin: 0;
+  }
+
+  h2 {
+    font-size: 18px;
+    margin: 0;
+  }
+
+  .converter-panel {
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 2rem;
+    border: 1px solid #e2e2e2;
+  }
+
+  .subtitle {
+    margin: 0.5rem 0 1.5rem;
+    color: #555;
+  }
+
+  .input-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .file-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.6rem 1rem;
+    border-radius: 999px;
+    background: #222;
+    color: #fff;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+
+  input[type="file"] {
+    border: 1px dashed #bbb;
+    padding: 0.6rem;
+    border-radius: 12px;
+    background: #fafafa;
+    max-width: 100%;
+  }
+
+  .file-meta {
+    margin-top: 1rem;
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .file-meta strong,
+  .output-meta strong {
+    display: inline-block;
+    width: 6rem;
+    color: #444;
+  }
+
+  .file-meta span {
+    overflow-wrap: anywhere;
+  }
+
+  .settings-grid {
+    margin-top: 1.25rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.75rem;
+  }
+
+  .field {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .field label {
+    font-size: 0.9rem;
+    color: #444;
+    font-weight: 600;
+  }
+
+  .field input,
+  .field select {
+    border: 1px solid #d6d6d6;
+    background: #fff;
+    border-radius: 10px;
+    padding: 0.55rem 0.7rem;
+    font-size: 0.95rem;
+  }
+
+  .actions {
+    margin-top: 1.5rem;
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  button {
+    padding: 0.7rem 1.2rem;
+    border-radius: 999px;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  button.primary {
+    background: #ff9a3c;
+    color: #1b1b1b;
+  }
+
+  button.ghost {
+    background: #f1f1f1;
+    color: #333;
+  }
+
+  button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .status {
+    margin-top: 1rem;
+    color: #1a6b1a;
+  }
+
+  .error {
+    margin-top: 1rem;
+    color: #c0392b;
+  }
+
+  .preview-panel {
+    display: grid;
+    gap: 2rem;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  }
+
+  .preview-card {
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 1.5rem;
+    border: 1px solid #e2e2e2;
+  }
+
+  .preview-box {
+    margin-top: 1rem;
+    border-radius: 12px;
+    padding: 1rem;
+    min-height: 180px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .preview-box img {
+    max-width: 100%;
+    max-height: 260px;
+    border-radius: 12px;
+  }
+
+  .output-meta {
+    margin-top: 1rem;
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .download {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.6rem 1rem;
+    border-radius: 999px;
+    background: #222;
+    color: #fff;
+    text-decoration: none;
+    width: fit-content;
+  }
+
+  @media (max-width: 680px) {
+    .converter-panel {
+      padding: 1.5rem;
+    }
+
+    .actions {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    button {
+      width: 100%;
+    }
+  }
+</style>

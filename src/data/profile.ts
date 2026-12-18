@@ -1,0 +1,312 @@
+import type { Lang } from "../i18n/ui";
+
+/** Text in both languages, or a plain string that reads the same in both. */
+export type Text = string | Record<Lang, string>;
+
+export function localize(text: Text, lang: Lang): string {
+  return typeof text === "string" ? text : text[lang];
+}
+
+export interface BasicInfoItem {
+  icon: string;
+  text: Text;
+}
+
+export interface Entry {
+  title: Text;
+  period: string;
+  /** Paragraphs. May contain inline HTML (e.g. <span title>). */
+  description: Text[];
+  stack?: Text;
+  role?: Text;
+}
+
+export const basicInfo: BasicInfoItem[] = [
+  { icon: "fa-briefcase", text: { ko: "웹 개발자", en: "Web Developer" } },
+  { icon: "fa-home", text: { ko: "한국 부천시", en: "Bucheon, South Korea" } },
+  { icon: "fa-envelope", text: "eunsung.lee@baeun.com" },
+  { icon: "fa-phone", text: { ko: "010-4920-0523", en: "+82 10-4920-0523" } },
+  {
+    icon: "fa-comment",
+    text: {
+      ko: "읽기 쉬운 사이트가 가장 좋은 사이트이다.",
+      en: "The best website is the one that is easiest to read.",
+    },
+  },
+];
+
+const role = {
+  operations: { ko: "운영", en: "Operations" },
+  publishing: { ko: "퍼블리싱", en: "UI publishing" },
+  frontend: { ko: "프론트앤드", en: "Frontend" },
+  development: { ko: "개발", en: "Development" },
+  teamLead: { ko: "개발팀장", en: "Development team lead" },
+  fullCycle: { ko: "설계, 개발, 운영", en: "Design, development, operations" },
+} satisfies Record<string, Text>;
+
+export const experience: Entry[] = [
+  {
+    title: { ko: "SK텔레콤 MAMF 프로젝트", en: "SK Telecom MAMF Project" },
+    period: "2024-11 ~ 2026-09",
+    description: [
+      {
+        ko: "AI 기술을 활용한 마케터를 위한 플랫폼을 운영하고 있습니다.",
+        en: "Operated an AI-powered platform for marketers.",
+      },
+    ],
+    stack: "nextjs",
+    role: role.operations,
+  },
+  {
+    title: { ko: "SK이노베이션 위더스 프로젝트", en: "SK Innovation Withus Project" },
+    period: "2021-2 ~ 2024-2",
+    description: [
+      {
+        ko: "물성예측을 위한 인공지능 기계학습 플랫폼을 운영하였습니다.",
+        en: "Operated an AI and machine-learning platform for predicting material properties.",
+      },
+    ],
+    stack: "vuejs, python, pandas, mariaDB, redis, azure, kubernates",
+    role: role.operations,
+  },
+  {
+    title: {
+      ko: "LG전자 냉장고 매장앱 접근성 보안 퍼블리싱",
+      en: "LG Electronics Refrigerator In-Store App: Accessibility Publishing",
+    },
+    period: "2021-11 ~ 2021-12",
+    description: [
+      {
+        ko: "키보드 조작 지원, 시맨틱 태그로 교체작업, 사용성 강화를 위한 UI 재정비 작업",
+        en: "Added keyboard navigation, moved the markup to semantic tags, and reworked the UI for better usability.",
+      },
+    ],
+    stack: "vuejs, sass",
+    role: role.publishing,
+  },
+  {
+    title: { ko: "LG전자 담다 프로젝트", en: "LG Electronics DAMDA Project" },
+    period: "2021-9 ~ 2021-10",
+    description: [
+      {
+        ko: "전자제품 API 도큐먼트 퍼블리싱 작업을 하였습니다.",
+        en: "Built the pages for the consumer-electronics API documentation.",
+      },
+    ],
+    stack: "vuejs",
+    role: role.frontend,
+  },
+  {
+    title: { ko: "LG전자 퀵헬프 웹프로젝트", en: "LG Electronics Quick Help Web Project" },
+    period: "2020-12 ~ 2021-2",
+    description: [
+      {
+        ko: "LG전자 퀵헬프에서 인증 모듈을 구현하였습니다.",
+        en: "Implemented the authentication module for LG Electronics Quick Help.",
+      },
+    ],
+    stack: "java, spring security, jwt, redis, oracle",
+    role: role.development,
+  },
+  {
+    title: {
+      ko: "삼성 녹스팀즈 웹클라이언트 운영개발",
+      en: "Samsung Knox Teams Web Client Development",
+    },
+    period: "2020-06 ~ 2020-12",
+    description: [
+      {
+        ko: "삼성SDS에서 그룹웨어 웹 클라이언트를 개발 운영하였습니다.",
+        en: "Developed and maintained the groupware web client at Samsung SDS.",
+      },
+    ],
+    stack: "React, Websocket",
+    role: role.teamLead,
+  },
+  {
+    title: {
+      ko: "고려대학교 인공지능 연구소 프로젝트",
+      en: "Korea University AI Research Institute Project",
+    },
+    period: "2019-11 ~ 2019-12",
+    description: [
+      {
+        ko: "인공지능 컴퓨터 비전을 통해 휴머노이드 로봇 개발에 참여하였습니다.",
+        en: "Took part in developing a humanoid robot using AI computer vision.",
+      },
+    ],
+    stack: { ko: "python, 컴퓨터 비전", en: "python, computer vision" },
+    role: role.development,
+  },
+  {
+    title: { ko: "바은 자기개발SNS 프로젝트", en: "Baeun Self-Development SNS Project" },
+    period: "2019-07 ~ 2020-06",
+    description: [
+      {
+        ko: "글로벌 공동목표 관리 플랫폼 웹서비스를 개발하였습니다.",
+        en: "Developed a web service for managing shared goals with people around the world.",
+      },
+    ],
+    stack: "spring boot, jsp, mariaDB",
+    role: role.teamLead,
+  },
+  {
+    title: { ko: "SK하이닉스 인프라 유지보수", en: "SK hynix Infrastructure Maintenance" },
+    period: "2018-01 ~ 2019-07",
+    description: [
+      {
+        ko: 'IBM <span title="대규모 부하분산 시스템">LSF</span> 시스템을 파이썬으로 웹, API서버로 확장하였습니다. 개발한 서비스를 국내 2대 서버, 해외 4대 서버를 운영하였습니다.',
+        en: 'Extended the IBM <span title="Large-scale workload management system">LSF</span> system into a web and API server with Python, and ran the service on 2 servers in Korea and 4 overseas.',
+      },
+    ],
+    stack: "Oracle SQL, Mysql, LSF python API, django, Java",
+    role: role.fullCycle,
+  },
+  {
+    title: { ko: "한화생명 온슈어 웹프로젝트", en: "Hanwha Life OnSure Web Project" },
+    period: "2017-09 ~ 2017-11",
+    description: [
+      {
+        ko: "자바 스프링과 JSP를 사용하여 배치시스템을 개발하고, 해피콜 개발, 카카오링크 연동을 하였습니다. SQL Server를 사용하였습니다.",
+        en: "Built a batch system with Java Spring and JSP, developed the customer happy-call feature, and integrated KakaoLink, on SQL Server.",
+      },
+    ],
+    stack: "SQL Server, Java, Spring MVC",
+    role: role.development,
+  },
+  {
+    title: { ko: "아트투게더", en: "ArtTogether" },
+    period: "2017-07 ~ 2017-09",
+    description: [
+      {
+        ko: "스타트업 초기 기술 로드맵과 자바 스프링을 사용하여 프로토타입의 웹 사이트를 개발하였습니다. MariaDB를 사용하였습니다. 자료 수집을 위해 웹크롤링 작업도 병행하였습니다.",
+        en: "Set the startup's early technical roadmap and built a prototype website with Java Spring and MariaDB. Also wrote web crawlers to collect data.",
+      },
+    ],
+    stack: "MariaDB, Java, Spring MVC",
+    role: role.fullCycle,
+  },
+  {
+    title: { ko: "농협 IFRS9 구축", en: "NongHyup IFRS 9 Implementation" },
+    period: "2016-09 ~ 2017-05",
+    description: [
+      {
+        ko: "농협 자체 화면 개발도구로 화면을 개발하였고 서버 환경에서 C언어로 회계업무로직을 개발하였습니다. OracleSQL를 사용하였습니다.",
+        en: "Built screens with NongHyup's in-house UI tool and wrote the accounting business logic in C on the server, with Oracle SQL.",
+      },
+    ],
+    stack: {
+      ko: "OracleSQL, Jscript(이지빌더), Proframe C",
+      en: "OracleSQL, JScript (EasyBuilder), ProFrame C",
+    },
+    role: role.development,
+  },
+  {
+    title: {
+      ko: "농협 핀테크 오픈 API 플랫폼 고도화",
+      en: "NongHyup Fintech Open API Platform Upgrade",
+    },
+    period: "2016-04 ~ 2016-09",
+    description: [
+      {
+        ko: "자바를 이용하여 핀테크 오픈 API를 개발하였습니다. 신용카드결재API, 제휴기관API를 개발하였습니다.",
+        en: "Developed fintech open APIs in Java, including the credit card payment API and the partner institution API.",
+      },
+    ],
+    stack: "Java / JSP",
+    role: role.development,
+  },
+];
+
+export const education: Entry[] = [
+  {
+    title: { ko: "디자인툴 피그마 과정", en: "Figma Design Course" },
+    period: "2023-02 ~ 2023-04",
+    description: [
+      {
+        ko: "웹 디자인, 앱 디자인 툴인 피그마를 활용하여 디자인을 배우는 과정",
+        en: "A course on web and app design using Figma.",
+      },
+    ],
+  },
+  {
+    title: "Pirple Android 101",
+    period: "2020-04",
+    description: [
+      {
+        ko: "Pirple.com 안드로이드 앱 개발 기초 과정 수료 (Certificate of Completion)",
+        en: "Completed Pirple.com's introductory Android app development course (Certificate of Completion).",
+      },
+    ],
+  },
+  {
+    title: { ko: "웹기획 고급과정", en: "Advanced Web Planning Course" },
+    period: "2018-12",
+    description: [
+      {
+        ko: "기획, 사용자조사, UI/UX기획, 제안서, 견적서 작성법, 프로젝트 관리 실무과정",
+        en: "Hands-on course in planning, user research, UI/UX planning, writing proposals and estimates, and project management.",
+      },
+    ],
+  },
+  {
+    title: { ko: "Angular 5 개발과정", en: "Angular 5 Development Course" },
+    period: "2018-04",
+    description: [
+      {
+        ko: "Angular 5 프론트엔드개발 32시간 수료",
+        en: "Completed 32 hours of Angular 5 frontend development.",
+      },
+    ],
+  },
+  {
+    title: {
+      ko: "한국인터넷 진흥원 핀테크 서비스개발",
+      en: "KISA Fintech Service Development",
+    },
+    period: "2017-07",
+    description: [
+      {
+        ko: "핀테크 웹서비스 개발 사례연구 및 프로젝트 리딩",
+        en: "Case studies in fintech web service development, and project leadership.",
+      },
+    ],
+  },
+  {
+    title: {
+      ko: "방송통신대학교 컴퓨터과학과",
+      en: "Korea National Open University, Computer Science",
+    },
+    period: "2014 ~ 2018",
+    description: [
+      {
+        ko: "주요 이수과목 : 소프트웨어 공학, 데이터베이스 설계",
+        en: "Key courses: software engineering, database design",
+      },
+    ],
+  },
+  {
+    title: {
+      ko: "정보처리산업기사",
+      en: "Industrial Engineer Information Processing (national certification)",
+    },
+    period: "2016-04",
+    description: [
+      {
+        ko: "주요 내용 : 알고리즘, 데이터베이스 구조, 네트워크 보안",
+        en: "Covers: algorithms, database structure, network security",
+      },
+    ],
+  },
+  {
+    title: { ko: "중앙처리컴퓨터학원", en: "Jungang Computer Academy" },
+    period: "2015-10 ~ 2016-04",
+    description: [
+      { ko: "수석 수료", en: "Graduated at the top of the class" },
+      {
+        ko: "주요 이수기술 : OracleSQL, Java, Javascript, Android",
+        en: "Key skills: OracleSQL, Java, JavaScript, Android",
+      },
+    ],
+  },
+];

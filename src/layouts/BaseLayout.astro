@@ -1,0 +1,100 @@
+---
+import "../styles/global.css";
+import logo from "../assets/favicon_v2.png";
+import {
+  defaultLang,
+  isLang,
+  languages,
+  localePath,
+  pathWithoutLocale,
+  useTranslations,
+  type Lang,
+} from "../i18n/ui";
+
+interface Props {
+  /** Page-specific title; the site title is appended. */
+  title?: string;
+  description?: string;
+}
+
+const lang: Lang = isLang(Astro.currentLocale) ? Astro.currentLocale : defaultLang;
+const t = useTranslations(lang);
+const { title, description = t("site.description") } = Astro.props;
+
+const fullTitle = title ? `${title} | ${t("site.title")}` : t("site.title");
+const path = pathWithoutLocale(Astro.url.pathname);
+const allLangs = Object.keys(languages) as Lang[];
+const isToolsPage = path.startsWith("tools/");
+const isHome = path === "";
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/favicon.ico" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={new URL(localePath(lang, path), Astro.site)} />
+    {
+      allLangs.map((code) => (
+        <link rel="alternate" hreflang={code} href={new URL(localePath(code, path), Astro.site)} />
+      ))
+    }
+    <link rel="alternate" hreflang="x-default" href={new URL(localePath(defaultLang, path), Astro.site)} />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"
+    />
+    {
+      isHome && (
+        // The old Vue site used hash routes (/#/Profile, /#/ImageConvert); send old links to the new pages.
+        <script is:inline define:vars={{ toolsUrl: localePath(lang, "tools/image-converter/") }}>
+          if (location.hash.indexOf("#/ImageConvert") === 0) location.replace(toolsUrl);
+          else if (location.hash.indexOf("#/") === 0) history.replaceState(null, "", location.pathname);
+        </script>
+      )
+    }
+  </head>
+  <body>
+    <header>
+      <div class="header-inner">
+        <a class="brand" href={localePath(lang)}>
+          <img src={logo.src} alt="" class="logo" width="30" height="30" />
+          <span class="brand-text">{t("site.brand")}</span>
+        </a>
+        <nav class="menu">
+          <a
+            href={localePath(lang, "tools/")}
+            class:list={{ active: isToolsPage }}
+            aria-current={isToolsPage ? "page" : undefined}
+          >
+            {t("nav.tools")}
+          </a>
+          <select class="lang-select" aria-label={t("nav.language")} data-lang-select>
+            {
+              allLangs.map((code) => (
+                <option value={localePath(code, path)} lang={code} selected={code === lang}>
+                  {languages[code]}
+                </option>
+              ))
+            }
+          </select>
+        </nav>
+      </div>
+    </header>
+    <script>
+      for (const select of document.querySelectorAll<HTMLSelectElement>("[data-lang-select]")) {
+        select.addEventListener("change", () => location.assign(select.value));
+        // Coming back with the Back button can restore the changed value; put the current language back.
+        window.addEventListener("pageshow", () => {
+          for (const option of select.options) option.selected = option.defaultSelected;
+        });
+      }
+    </script>
+    <main class="container">
+      <slot />
+    </main>
+  </body>
+</html>

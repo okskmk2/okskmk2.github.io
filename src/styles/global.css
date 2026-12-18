@@ -1,0 +1,146 @@
+body {
+  margin: 0;
+  color: #222;
+  overflow-y: scroll;
+  font-family: sans-serif;
+  background-color: #f8f8f8;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+h1 {
+  font-size: 24px;
+}
+
+h2 {
+  font-size: 20px;
+}
+
+h3 {
+  font-size: 18px;
+}
+
+header {
+  border-bottom: 1px solid #ddd;
+  background-color: #fefefe;
+}
+
+.header-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  max-width: 74rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+
+.logo {
+  width: 30px;
+}
+
+.brand-text {
+  font-weight: bold;
+  font-size: 1.5rem;
+  margin-left: 12px;
+}
+
+.menu {
+  display: flex;
+  align-items: center;
+}
+
+.menu > a {
+  color: inherit;
+  font-size: 1rem;
+  padding: 1rem;
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: 3px solid transparent;
+}
+
+.menu > a:hover {
+  border-bottom-color: lightgray;
+}
+
+.menu > a.active {
+  border-bottom-color: orange;
+}
+
+.lang-select {
+  margin-left: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.container {
+  max-width: 74rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+main.container {
+  padding-bottom: 2rem;
+}
+
+article {
+  padding: 1rem;
+}
+
+button {
+  white-space: nowrap;
+}
+
+select {
+  padding: 1px 3px;
+}
+
+hr {
+  border: 1px solid #ddd;
+}
+
+.mr5 {
+  margin-right: 5px;
+}
+
+@media screen and (max-width: 650px) {
+  p {
+    margin: 12px 0;
+  }
+
+  h2 {
+    font-size: 18px;
+  }
+
+  h3 {
+    font-size: 16px;
+  }
+
+  .header-inner {
+    padding: 0.75rem 1rem;
+  }
+
+  .brand-text {
+    font-size: 18px;
+  }
+
+  .logo {
+    width: 20px;
+  }
+
+  .menu > a {
+    padding: 0.75rem 0.5rem;
+  }
+
+  article {
+    padding: 0;
+  }
+}
