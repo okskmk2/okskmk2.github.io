@@ -16,7 +16,7 @@ export interface Contact {
 
 export interface Entry {
   title: Text;
-  period: string;
+  period: Text;
   /** Paragraphs. May contain inline HTML (e.g. <span title>). */
   description: Text[];
   stack?: Text;
@@ -39,8 +39,7 @@ export const intro: { name: Text; headline: Text; summary: Text; motto: Text } =
 export const contacts: Contact[] = [
   { icon: "home", text: { ko: "한국 부천시", en: "Bucheon, South Korea" } },
   { icon: "mail", text: "eunsung.lee@baeun.com", href: "mailto:eunsung.lee@baeun.com" },
-  { icon: "phone", text: { ko: "010-4920-0523", en: "+82 10-4920-0523" }, href: "tel:+821049200523" },
-  { icon: "code", text: "github.com/okskmk2", href: "https://github.com/okskmk2" },
+  { icon: "github", text: "github.com/okskmk2", href: "https://github.com/okskmk2" },
 ];
 
 const role = {
@@ -49,21 +48,35 @@ const role = {
   frontend: { ko: "프론트엔드", en: "Frontend" },
   development: { ko: "개발", en: "Development" },
   teamLead: { ko: "개발팀장", en: "Development team lead" },
+  designAndDevelopment: { ko: "설계, 개발", en: "Design, development" },
+  developmentAndOperations: { ko: "개발, 운영", en: "Development, operations" },
   fullCycle: { ko: "설계, 개발, 운영", en: "Design, development, operations" },
 } satisfies Record<string, Text>;
 
 export const experience: Entry[] = [
   {
+    title: { ko: "SK이노베이션 MLOps 프로젝트", en: "SK Innovation MLOps Project" },
+    period: { ko: "2026-09 ~ 현재", en: "2026-09 ~ Present" },
+    description: [
+      {
+        ko: "머신러닝 모델의 개발, 배포, 모니터링, 재학습 과정을 표준화하고 자동화하는 MLOps 프로젝트에서 AI를 통한 업무 자동화 프로세스를 설계하고 개발하고 있습니다.",
+        en: "Designing and developing AI-driven workflow automation for an MLOps project, which standardizes and automates how machine-learning models are developed, deployed, monitored, and retrained.",
+      },
+    ],
+    stack: "Vue.js, Python, Databricks",
+    role: role.designAndDevelopment,
+  },
+  {
     title: { ko: "SK텔레콤 MAMF 프로젝트", en: "SK Telecom MAMF Project" },
     period: "2024-11 ~ 2026-09",
     description: [
       {
-        ko: "AI 기술을 활용한 마케터를 위한 플랫폼을 운영하였습니다.",
-        en: "Operated an AI-powered platform for marketers.",
+        ko: "SK텔레콤 마케터가 사용하는 AI 프레임워크(MNO AI Marketing Framework)를 운영하며, AI 에이전트 채팅 UI를 개발하고 MicroStrategy 리포트를 관리하였습니다.",
+        en: "Operated the AI framework used by SK Telecom marketers (MNO AI Marketing Framework), developed its AI agent chat UI, and managed MicroStrategy reports.",
       },
     ],
-    stack: "Next.js",
-    role: role.operations,
+    stack: "Next.js, MicroStrategy, Power BI",
+    role: role.developmentAndOperations,
   },
   {
     title: { ko: "SK이노베이션 위더스 프로젝트", en: "SK Innovation Withus Project" },
