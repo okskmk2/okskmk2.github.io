@@ -1,6 +1,6 @@
 # okskmk2.github.io
 
-Personal profile site and a set of browser tools, built with [Astro](https://astro.build) as a static site and served by GitHub Pages from the `docs/` folder on `master`.
+Personal profile site and a set of browser tools, built with [Astro](https://astro.build) as a static site and served by GitHub Pages.
 
 ## Pages
 
@@ -25,14 +25,10 @@ Old hash links (`/#/Profile`, `/#/ImageConvert`) are redirected to the new pages
 ```sh
 pnpm install
 pnpm dev       # local dev server
-pnpm build     # type check, then build into docs/
-pnpm preview   # serve the built docs/ folder
+pnpm build     # type check, then build into dist/
+pnpm preview   # serve the built dist/ folder
 ```
 
 ## Deploying
 
-GitHub Pages currently serves the committed `docs/` folder, so commit the rebuilt folder for a change to go live.
-
-`.github/workflows/deploy.yml` can build and deploy on every push to `master` instead. To switch, set **Settings > Pages > Source** to **GitHub Actions**. After the first successful deploy, `docs/` can be removed from git and added to `.gitignore`.
-
-`public/.nojekyll` keeps GitHub Pages from skipping the `_astro/` asset folder.
+Push to `master`. GitHub Actions (`.github/workflows/deploy.yml`) builds the site and deploys it to GitHub Pages; if the build fails, the live site stays as it was.
