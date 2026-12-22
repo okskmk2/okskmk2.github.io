@@ -11,7 +11,7 @@ export class ImageProcessError extends Error {
   }
 }
 
-const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp"];
+export const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp"];
 const TARGET_MIME = "image/jpeg";
 const DEFAULT_DIMENSION = 3840;
 const DEFAULT_MAX_BYTES = 10 * 1024 * 1024;
@@ -25,7 +25,6 @@ const DEFAULT_MAX_BYTES = 10 * 1024 * 1024;
  * @param dataUrl       Source image as a data URL
  * @param mimeType      Source MIME type
  * @param filename      Source file name (the output keeps the base name, with .jpg)
- * @param originalSize  Source size in bytes, used only to warn when the output is larger
  * @param targetDimension Longest side in px
  * @param maxSizeBytes  Target size in bytes
  */
@@ -33,7 +32,6 @@ export async function processImageToFile(
   dataUrl: string,
   mimeType: string,
   filename: string,
-  originalSize: number | null = null,
   targetDimension = DEFAULT_DIMENSION,
   maxSizeBytes = DEFAULT_MAX_BYTES,
 ): Promise<File> {
@@ -44,7 +42,7 @@ export async function processImageToFile(
     throw new ImageProcessError("unsupported", `Unsupported image format: ${mimeType}`);
   }
 
-  const finalFileName = filename.split(".")[0] + ".jpg";
+  const finalFileName = filename.replace(/\.[^.]+$/, "") + ".jpg";
 
   const img = await new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image();
@@ -63,6 +61,9 @@ export async function processImageToFile(
   canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new ImageProcessError("encode", "Canvas 2D context is unavailable.");
+  // JPEG has no transparency; without this, transparent areas turn black.
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, width, height);
   ctx.drawImage(img, 0, 0, width, height);
 
   const toBlob = (quality: number) =>
@@ -86,11 +87,6 @@ export async function processImageToFile(
 
   if (finalBlob.size > maxSize) {
     throw new ImageProcessError("tooComplex", "The file is too complex to fit the target size.");
-  }
-
-  // Can happen when no resize was needed and only the quality changed.
-  if (originalSize && finalBlob.size > originalSize) {
-    console.warn("The converted image is larger than the original.");
   }
 
   return new File([finalBlob], finalFileName, {

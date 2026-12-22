@@ -1,5 +1,7 @@
 ---
 import { localePath, useTranslations, type Lang } from "../i18n/ui";
+import Icon from "./Icon.astro";
+import type { IconName } from "./icons";
 
 interface Props {
   lang: Lang;
@@ -8,9 +10,9 @@ interface Props {
 const { lang } = Astro.props;
 const t = useTranslations(lang);
 
-const tools = [
+const tools: { icon: IconName; name: string; summary: string; href: string }[] = [
   {
-    icon: "fa-picture-o",
+    icon: "image",
     name: t("tools.imageConverter.name"),
     summary: t("tools.imageConverter.summary"),
     href: localePath(lang, "tools/image-converter/"),
@@ -27,13 +29,15 @@ const tools = [
       tools.map((tool) => (
         <li>
           <a class="tool-card" href={tool.href}>
-            <i class={`fa ${tool.icon} fa-2x`} aria-hidden="true" />
+            <span class="tool-icon">
+              <Icon name={tool.icon} />
+            </span>
             <span class="tool-text">
               <strong>{tool.name}</strong>
               <span>{tool.summary}</span>
             </span>
             <span class="tool-open">
-              {t("tools.open")} <i class="fa fa-angle-right" aria-hidden="true" />
+              {t("tools.open")} <Icon name="chevronRight" />
             </span>
           </a>
         </li>
@@ -85,10 +89,10 @@ const tools = [
     border-color: orange;
   }
 
-  .tool-card > .fa {
+  .tool-icon {
     color: #ff9a3c;
-    width: 2rem;
-    text-align: center;
+    font-size: 2rem;
+    line-height: 1;
   }
 
   .tool-text {
@@ -105,7 +109,7 @@ const tools = [
 
   .tool-open {
     font-size: 0.85rem;
-    color: #888;
+    color: #666;
     white-space: nowrap;
   }
 </style>

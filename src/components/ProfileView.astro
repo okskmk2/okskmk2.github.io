@@ -1,6 +1,8 @@
 ---
-import { basicInfo, education, experience, localize, type Entry } from "../data/profile";
+import { contacts, education, experience, intro, localize, type Entry } from "../data/profile";
 import { useTranslations, type Lang } from "../i18n/ui";
+import Icon from "./Icon.astro";
+import type { IconName } from "./icons";
 
 interface Props {
   lang: Lang;
@@ -9,39 +11,41 @@ interface Props {
 const { lang } = Astro.props;
 const t = useTranslations(lang);
 
-const sections: { icon: string; title: string; entries: Entry[] }[] = [
-  { icon: "fa-suitcase", title: t("profile.experience"), entries: experience },
-  { icon: "fa-certificate", title: t("profile.education"), entries: education },
+const sections: { icon: IconName; title: string; entries: Entry[] }[] = [
+  { icon: "briefcase", title: t("profile.experience"), entries: experience },
+  { icon: "certificate", title: t("profile.education"), entries: education },
 ];
 ---
 
 <div>
-  <section>
-    <h2><i class="fa fa-address-card fa-fw mr5" aria-hidden="true"></i> {t("profile.basic")}</h2>
-    <article>
+  <section class="intro">
+    <h1>{localize(intro.name, lang)} <span class="headline">{localize(intro.headline, lang)}</span></h1>
+    <p>{localize(intro.summary, lang)}</p>
+    <p class="motto">{localize(intro.motto, lang)}</p>
+    <ul class="contacts">
       {
-        basicInfo.map((item) => (
-          <p>
-            <i class={`fa ${item.icon} fa-fw mr5`} aria-hidden="true" /> {localize(item.text, lang)}
-          </p>
+        contacts.map((item) => (
+          <li>
+            <Icon name={item.icon} />
+            {item.href ? <a href={item.href}>{localize(item.text, lang)}</a> : <span>{localize(item.text, lang)}</span>}
+          </li>
         ))
       }
-    </article>
+    </ul>
   </section>
 
   {
     sections.map((section) => (
       <section>
         <h2>
-          <i class={`fa ${section.icon} fa-fw mr5`} aria-hidden="true" /> {section.title}
+          <Icon name={section.icon} /> {section.title}
         </h2>
         {section.entries.map((entry) => (
           <article>
             <h3>{localize(entry.title, lang)}</h3>
-            <h4>
-              <i class="fa fa-calendar fa-fw mr5" aria-hidden="true" />
-              {entry.period}
-            </h4>
+            <p class="period">
+              <Icon name="calendar" /> {entry.period}
+            </p>
             {entry.description.map((paragraph) => (
               <p set:html={localize(paragraph, lang)} />
             ))}
@@ -63,6 +67,18 @@ const sections: { icon: string; title: string; entries: Entry[] }[] = [
 </div>
 
 <style>
+  h1 {
+    margin: 0;
+    font-size: 28px;
+  }
+
+  .headline {
+    margin-left: 0.35rem;
+    font-size: 1.1rem;
+    font-weight: normal;
+    color: #555;
+  }
+
   h2 {
     color: #222;
     margin: 0;
@@ -72,14 +88,37 @@ const sections: { icon: string; title: string; entries: Entry[] }[] = [
     margin: 1rem 0;
   }
 
-  h4 {
-    margin: 0 0 1rem;
-    font-weight: normal;
+  p {
+    line-height: 1.5;
+  }
+
+  .motto,
+  .period {
     color: #555;
   }
 
-  p {
-    line-height: 1.5;
+  .period {
+    margin: 0 0 1rem;
+  }
+
+  .contacts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .contacts li {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2rem;
+  }
+
+  .contacts a {
+    color: inherit;
   }
 
   section {
@@ -90,7 +129,45 @@ const sections: { icon: string; title: string; entries: Entry[] }[] = [
     margin-top: 1rem;
   }
 
+  .intro {
+    padding: 1.5rem;
+  }
+
   article:not(:last-child) {
     border-bottom: 1px solid #ddd;
+  }
+
+  @media screen and (max-width: 650px) {
+    .intro {
+      padding: 1rem;
+    }
+
+    h1 {
+      font-size: 24px;
+    }
+  }
+
+  @media print {
+    section,
+    .intro {
+      padding: 0;
+      border: 0;
+    }
+
+    article {
+      padding: 0;
+      break-inside: avoid;
+    }
+
+    h2 {
+      margin-top: 1.5rem;
+      break-after: avoid;
+    }
+
+    h3,
+    p,
+    .period {
+      margin: 0.35rem 0;
+    }
   }
 </style>

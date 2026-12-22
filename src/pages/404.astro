@@ -1,0 +1,33 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { languages, localePath, useTranslations, type Lang } from "../i18n/ui";
+
+// GitHub Pages serves this one file for every missing URL, so it speaks both languages.
+const langs = Object.keys(languages) as Lang[];
+---
+
+<BaseLayout title={useTranslations("ko")("notFound.title")} notFound>
+  {
+    langs.map((lang) => {
+      const t = useTranslations(lang);
+      const Heading = lang === "ko" ? "h1" : "h2";
+      return (
+        <section lang={lang}>
+          <Heading>{t("notFound.title")}</Heading>
+          <p>{t("notFound.description")}</p>
+          <a href={localePath(lang)}>{t("notFound.home")}</a>
+        </section>
+      );
+    })
+  }
+</BaseLayout>
+
+<style>
+  section {
+    padding: 1.5rem 0;
+  }
+
+  a {
+    color: inherit;
+  }
+</style>

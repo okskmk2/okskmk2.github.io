@@ -15,17 +15,22 @@ interface Props {
   /** Page-specific title; the site title is appended. */
   title?: string;
   description?: string;
+  /** For the 404 page: it has no translated copy and should stay out of search results. */
+  notFound?: boolean;
 }
 
 const lang: Lang = isLang(Astro.currentLocale) ? Astro.currentLocale : defaultLang;
 const t = useTranslations(lang);
-const { title, description = t("site.description") } = Astro.props;
+const { title, description = t("site.description"), notFound = false } = Astro.props;
 
 const fullTitle = title ? `${title} | ${t("site.title")}` : t("site.title");
-const path = pathWithoutLocale(Astro.url.pathname);
+const path = notFound ? "" : pathWithoutLocale(Astro.url.pathname);
 const allLangs = Object.keys(languages) as Lang[];
 const isToolsPage = path.startsWith("tools/");
-const isHome = path === "";
+const isHome = path === "" && !notFound;
+const pageUrl = new URL(localePath(lang, path), Astro.site);
+const ogImage = new URL(`/og-${lang}.png`, Astro.site);
+const ogLocales: Record<Lang, string> = { ko: "ko_KR", en: "en_US" };
 ---
 
 <!doctype html>
@@ -36,17 +41,30 @@ const isHome = path === "";
     <link rel="icon" href="/favicon.ico" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={new URL(localePath(lang, path), Astro.site)} />
     {
-      allLangs.map((code) => (
-        <link rel="alternate" hreflang={code} href={new URL(localePath(code, path), Astro.site)} />
-      ))
+      notFound ? (
+        <meta name="robots" content="noindex" />
+      ) : (
+        <>
+          <link rel="canonical" href={pageUrl} />
+          {allLangs.map((code) => (
+            <link rel="alternate" hreflang={code} href={new URL(localePath(code, path), Astro.site)} />
+          ))}
+          <link rel="alternate" hreflang="x-default" href={new URL(localePath(defaultLang, path), Astro.site)} />
+          <link rel="sitemap" href="/sitemap-index.xml" />
+          <meta property="og:type" content="website" />
+          <meta property="og:site_name" content={t("site.brand")} />
+          <meta property="og:locale" content={ogLocales[lang]} />
+          <meta property="og:url" content={pageUrl} />
+          <meta property="og:title" content={fullTitle} />
+          <meta property="og:description" content={description} />
+          <meta property="og:image" content={ogImage} />
+          <meta property="og:image:width" content="1200" />
+          <meta property="og:image:height" content="630" />
+          <meta name="twitter:card" content="summary_large_image" />
+        </>
+      )
     }
-    <link rel="alternate" hreflang="x-default" href={new URL(localePath(defaultLang, path), Astro.site)} />
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"
-    />
     {
       isHome && (
         // The old Vue site used hash routes (/#/Profile, /#/ImageConvert); send old links to the new pages.

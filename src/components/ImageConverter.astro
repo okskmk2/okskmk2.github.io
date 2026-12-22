@@ -1,5 +1,7 @@
 ---
 import { converterMessages, localePath, useTranslations, type Lang } from "../i18n/ui";
+import { ALLOWED_MIME_TYPES } from "../lib/image";
+import Icon from "./Icon.astro";
 
 interface Props {
   lang: Lang;
@@ -19,20 +21,21 @@ const defaultResolution = "uhd4k";
 ---
 
 <div class="converter" data-converter data-messages={JSON.stringify(converterMessages(lang))}>
-  <nav class="breadcrumb">
+  <nav class="breadcrumb" aria-label={t("nav.breadcrumb")}>
     <a href={localePath(lang, "tools/")}>{t("tools.title")}</a>
-    <i class="fa fa-angle-right" aria-hidden="true"></i>
-    <span>{t("converter.title")}</span>
+    <Icon name="chevronRight" />
+    <span aria-current="page">{t("converter.title")}</span>
   </nav>
 
   <section class="converter-panel">
     <h1>{t("converter.title")}</h1>
     <p class="subtitle">{t("converter.subtitle")}</p>
 
-    <div class="input-row">
-      <label class="file-label" for="imageInput">{t("converter.chooseImage")}</label>
-      <input id="imageInput" type="file" accept="image/*" data-file-input />
-    </div>
+    <label class="drop-zone" data-drop-zone>
+      <input class="visually-hidden" type="file" accept={ALLOWED_MIME_TYPES.join(",")} data-file-input />
+      <span class="file-label">{t("converter.chooseImage")}</span>
+      <span class="drop-hint">{t("converter.dropHint")}</span>
+    </label>
 
     <div class="file-meta" data-file-meta hidden>
       <div>
@@ -109,7 +112,7 @@ const defaultResolution = "uhd4k";
 </div>
 
 <script>
-  import { formatBytes, ImageProcessError, processImageToFile } from "../lib/image";
+  import { ALLOWED_MIME_TYPES, formatBytes, ImageProcessError, processImageToFile } from "../lib/image";
 
   function format(template: string, values: Record<string, string | number>): string {
     return template.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match));
@@ -129,6 +132,7 @@ const defaultResolution = "uhd4k";
     const q = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
 
     const fileInput = q<HTMLInputElement>("[data-file-input]");
+    const dropZone = q("[data-drop-zone]");
     const fileMeta = q("[data-file-meta]");
     const fileName = q("[data-file-name]");
     const fileSize = q("[data-file-size]");
@@ -161,6 +165,7 @@ const defaultResolution = "uhd4k";
 
     const setProcessing = (value: boolean) => {
       isProcessing = value;
+      fileInput.disabled = value;
       convertButton.disabled = !selectedFile || value;
       convertButton.textContent = value ? m["converter.converting"] : m["converter.start"];
       resetButton.disabled = value;
@@ -174,8 +179,8 @@ const defaultResolution = "uhd4k";
       originalEmpty.hidden = !!url;
     };
 
-    // Clears the converted output and messages (the selected file stays, as before).
-    const reset = () => {
+    // Clears the converted output and messages; the selected file and settings stay.
+    const clearOutput = () => {
       if (outputUrl) URL.revokeObjectURL(outputUrl);
       outputUrl = "";
       outputImg.removeAttribute("src");
@@ -197,9 +202,13 @@ const defaultResolution = "uhd4k";
       return m["converter.error.generic"];
     };
 
-    fileInput.addEventListener("change", async () => {
-      const file = fileInput.files?.[0] ?? null;
-      reset();
+    const selectFile = async (file: File | null) => {
+      clearOutput();
+      const supported = !file || ALLOWED_MIME_TYPES.includes(file.type);
+      if (!supported) {
+        setError(m["converter.error.unsupported"]);
+        file = null;
+      }
       selectedFile = file;
       originalDataUrl = "";
       showOriginal("");
@@ -211,11 +220,35 @@ const defaultResolution = "uhd4k";
       fileSize.textContent = formatBytes(file.size);
 
       try {
-        originalDataUrl = await readFileAsDataUrl(file, m["converter.error.read"]);
-        showOriginal(originalDataUrl);
+        const dataUrl = await readFileAsDataUrl(file, m["converter.error.read"]);
+        // Another file may have been chosen while this one was being read.
+        if (selectedFile !== file) return;
+        originalDataUrl = dataUrl;
+        showOriginal(dataUrl);
       } catch (err) {
-        setError(errorMessage(err));
+        if (selectedFile === file) setError(errorMessage(err));
       }
+    };
+
+    fileInput.addEventListener("change", () => selectFile(fileInput.files?.[0] ?? null));
+
+    // Accept a drop anywhere on the page, so a near miss does not make the browser open the file.
+    const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes("Files") ?? false;
+    document.addEventListener("dragover", (event) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      dropZone.classList.toggle("dragging", !isProcessing);
+    });
+    document.addEventListener("dragleave", (event) => {
+      if (!event.relatedTarget) dropZone.classList.remove("dragging");
+    });
+    document.addEventListener("drop", (event) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      dropZone.classList.remove("dragging");
+      if (isProcessing) return;
+      fileInput.value = "";
+      selectFile(event.dataTransfer?.files[0] ?? null);
     });
 
     convertButton.addEventListener("click", async () => {
@@ -231,8 +264,8 @@ const defaultResolution = "uhd4k";
       const option = resolutionSelect.selectedOptions[0];
       const dimension = Number(option.value);
 
+      clearOutput();
       setProcessing(true);
-      setError("");
       setStatus(
         format(m["converter.status.converting"], { label: option.dataset.label ?? "", dimension, mb: sizeMb }),
       );
@@ -247,12 +280,10 @@ const defaultResolution = "uhd4k";
           originalDataUrl,
           selectedFile.type,
           selectedFile.name,
-          selectedFile.size,
           dimension,
           Math.round(sizeMb * 1024 * 1024),
         );
 
-        if (outputUrl) URL.revokeObjectURL(outputUrl);
         outputUrl = URL.createObjectURL(result);
 
         outputImg.src = outputUrl;
@@ -260,7 +291,8 @@ const defaultResolution = "uhd4k";
         outputEmpty.hidden = true;
         outputSize.textContent = formatBytes(result.size);
         const ratio = (1 - result.size / selectedFile.size) * 100;
-        reduction.textContent = selectedFile.size ? `${Math.max(0, ratio).toFixed(1)}%` : "-";
+        reduction.textContent =
+          ratio < 0 ? format(m["converter.increase"], { percent: (-ratio).toFixed(1) }) : `${ratio.toFixed(1)}%`;
         download.href = outputUrl;
         download.download = result.name;
         outputMeta.hidden = false;
@@ -273,7 +305,12 @@ const defaultResolution = "uhd4k";
       }
     });
 
-    resetButton.addEventListener("click", reset);
+    resetButton.addEventListener("click", () => {
+      fileInput.value = "";
+      resolutionSelect.value = [...resolutionSelect.options].find((o) => o.defaultSelected)!.value;
+      targetSizeInput.value = targetSizeInput.defaultValue;
+      selectFile(null);
+    });
     window.addEventListener("pagehide", () => {
       if (outputUrl) URL.revokeObjectURL(outputUrl);
     });
@@ -285,7 +322,7 @@ const defaultResolution = "uhd4k";
 <style>
   .converter {
     display: grid;
-    /* minmax(0, …) lets the column shrink below the file input's natural width on narrow phones. */
+    /* minmax(0, …) lets the column shrink below its content's natural width on narrow phones. */
     grid-template-columns: minmax(0, 1fr);
     gap: 2rem;
     padding: 1rem 0 3rem;
@@ -296,7 +333,7 @@ const defaultResolution = "uhd4k";
     align-items: center;
     gap: 0.5rem;
     font-size: 0.9rem;
-    color: #777;
+    color: #666;
     margin-bottom: -1rem;
   }
 
@@ -326,11 +363,33 @@ const defaultResolution = "uhd4k";
     color: #555;
   }
 
-  .input-row {
+  .drop-zone {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 1rem;
+    justify-content: center;
+    gap: 0.75rem 1rem;
     flex-wrap: wrap;
+    padding: 1.5rem 1rem;
+    border: 2px dashed #bbb;
+    border-radius: 12px;
+    background: #fafafa;
+    cursor: pointer;
+  }
+
+  .drop-zone:hover,
+  .drop-zone.dragging {
+    border-color: #ff9a3c;
+    background: #fff7ee;
+  }
+
+  .drop-zone:focus-within {
+    outline: 2px solid #1a5fb4;
+    outline-offset: 2px;
+  }
+
+  .drop-hint {
+    color: #555;
   }
 
   .file-label {
@@ -342,17 +401,6 @@ const defaultResolution = "uhd4k";
     background: #222;
     color: #fff;
     font-size: 0.9rem;
-    cursor: pointer;
-  }
-
-  input[type="file"] {
-    border: 1px dashed #bbb;
-    padding: 0.6rem;
-    border-radius: 12px;
-    background: #fafafa;
-    box-sizing: border-box;
-    min-width: 0;
-    max-width: 100%;
   }
 
   .file-meta {

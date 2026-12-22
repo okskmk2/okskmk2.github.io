@@ -1,4 +1,5 @@
 // @ts-check
+import sitemap from "@astrojs/sitemap";
 import { defineConfig } from "astro/config";
 
 // GitHub Pages serves static files from /docs on master,
@@ -7,6 +8,7 @@ export default defineConfig({
   site: "https://okskmk2.github.io",
   outDir: "./docs",
   trailingSlash: "always",
+  integrations: [sitemap({ i18n: { defaultLocale: "ko", locales: { ko: "ko", en: "en" } } })],
   i18n: {
     defaultLocale: "ko",
     locales: ["ko", "en"],

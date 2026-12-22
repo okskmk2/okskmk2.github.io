@@ -16,8 +16,12 @@ export const ui = {
     "site.brand": "이은성 프로필",
     "nav.tools": "유용한 도구",
     "nav.language": "언어",
+    "nav.breadcrumb": "현재 위치",
 
-    "profile.basic": "기본정보",
+    "notFound.title": "페이지를 찾을 수 없습니다",
+    "notFound.description": "주소가 바뀌었거나 없는 페이지입니다.",
+    "notFound.home": "첫 페이지로 가기",
+
     "profile.experience": "실무경험",
     "profile.education": "교육이수",
     "profile.stack": "기술스택",
@@ -31,7 +35,9 @@ export const ui = {
 
     "converter.title": "이미지 변환",
     "converter.subtitle": "긴 변의 해상도와 목표 용량을 고른 뒤 JPEG로 변환합니다.",
+    "converter.metaDescription": "이미지 해상도와 용량을 줄여 JPEG로 바꾸는 무료 도구. 브라우저 안에서만 처리되어 파일이 서버로 전송되지 않습니다.",
     "converter.chooseImage": "이미지 선택",
+    "converter.dropHint": "또는 이미지를 여기로 끌어다 놓으세요",
     "converter.original": "원본",
     "converter.size": "용량",
     "converter.dimension": "해상도 (긴 변)",
@@ -47,6 +53,7 @@ export const ui = {
     "converter.outputEmpty": "변환된 이미지가 여기에 표시됩니다.",
     "converter.outputSize": "결과 용량",
     "converter.reduction": "감소율",
+    "converter.increase": "원본보다 {percent}% 커짐",
     "converter.download": "파일 다운로드",
     "converter.status.converting": "{label} ({dimension}px), {mb} MB로 변환 중...",
     "converter.status.done": "변환 완료",
@@ -64,8 +71,12 @@ export const ui = {
     "site.brand": "Eunsung Lee",
     "nav.tools": "Useful Tools",
     "nav.language": "Language",
+    "nav.breadcrumb": "Breadcrumb",
 
-    "profile.basic": "About",
+    "notFound.title": "Page not found",
+    "notFound.description": "This page has moved or does not exist.",
+    "notFound.home": "Go to the home page",
+
     "profile.experience": "Work Experience",
     "profile.education": "Education & Training",
     "profile.stack": "Tech stack",
@@ -79,7 +90,9 @@ export const ui = {
 
     "converter.title": "Image Conversion",
     "converter.subtitle": "Select the longest-side dimension and target size, then convert to JPEG.",
+    "converter.metaDescription": "Free tool that shrinks an image to the resolution and file size you choose and saves it as JPEG. It runs in your browser; nothing is uploaded.",
     "converter.chooseImage": "Choose Image",
+    "converter.dropHint": "or drag and drop an image here",
     "converter.original": "Original",
     "converter.size": "Size",
     "converter.dimension": "Dimension (Longest Side)",
@@ -95,6 +108,7 @@ export const ui = {
     "converter.outputEmpty": "Your converted image will appear here.",
     "converter.outputSize": "Output",
     "converter.reduction": "Reduction",
+    "converter.increase": "{percent}% larger than the original",
     "converter.download": "Download File",
     "converter.status.converting": "Converting to {label} ({dimension}px), {mb} MB...",
     "converter.status.done": "Conversion complete",
